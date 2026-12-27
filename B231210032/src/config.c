@@ -31,6 +31,8 @@ static int number(const char *s, int limit) {
 static Worker *worker(const char *id) {
     if ((id[0] != 'C' && id[0] != 'P') || !number(id + 1, 999999999))
         return NULL;
+    /* Baştaki sıfırlar sayıyı büyütmez ama kimliği id alanından taşırabilir. */
+    if (strlen(id) >= sizeof sys.workers[0].id) return NULL;
     for (int i = 0; i < sys.size; ++i)
         if (!strcmp(sys.workers[i].id, id)) return &sys.workers[i];
     if (sys.size == MAX_WORKERS) return NULL;
@@ -67,7 +69,8 @@ static int parse_line(char *s) {
     *p++ = '\0';
     char *q = strchr(p, '>');
     if (q) *q++ = '\0';
-    if (*s == 'P') {
+    /* P1 bir üreticidir, tek başına P ise tampon adıdır (P>C1). */
+    if (*s == 'P' && s[1]) {
         Worker *w = worker(s);
         if (!w || w->output || q) return 0;
         return (w->output = buffer(p)) != NULL;
@@ -79,20 +82,58 @@ static int parse_line(char *s) {
     return w->input && (!q || (w->output && w->output != w->input));
 }
 
-/* Dosyanın tamamı okunduktan sonra eksik ve tutarsız tanımları arar. */
+/* İşçinin bağlandığı tampon tanımlı mı? Bağlantı yoksa (NULL) sorun yoktur.
+   Tanımsız tamponun name alanı boş olduğundan ad, dizideki yerinden bulunur. */
+static int check_buffer(const Worker *w, const Buffer *b) {
+    if (!b || b->capacity) return 1;
+    char name = (char)('A' + (b - sys.buffers));
+    fprintf(stderr, "  %s, tanımlanmamış %c tamponunu kullanıyor (örnek: %c[10])\n",
+            w->id, name, name);
+    return 0;
+}
+
+/* Dosyanın tamamı okunduktan sonra eksik ve tutarsız tanımları arar. İlk
+   hatada durmaz, kullanıcı tüm eksikleri tek seferde görür. */
 static int validate(void) {
-    if (!sys.seconds || sys.size < 3) return 0;
-    int producers = 0, consumers = 0;
-    for (int i = 0; i < sys.size; ++i) {
-        Worker *w = &sys.workers[i];
-        if (!w->ms || (!w->input && !w->output)) return 0;
-        if ((w->input && !w->input->capacity) ||
-            (w->output && !w->output->capacity)) return 0;
-        if (w->input) consumers++;
-        else producers++;
+    int ok = 1, producers = 0, consumers = 0;
+    if (!sys.seconds) {
+        fprintf(stderr, "  çalışma süresi tanımlanmamış (örnek: t:60)\n");
+        ok = 0;
     }
-    if (!producers || !consumers) return 0;
-    if (!sys.test) return 1;
+    for (int i = 0; i < sys.size; ++i) {
+        const Worker *w = &sys.workers[i];
+        /* Rol kimlikten okunur: bağlantısı eksik işçi de doğru sayılır. */
+        int is_producer = w->id[0] == 'P';
+        if (is_producer) producers++;
+        else consumers++;
+        if (!w->ms) {
+            fprintf(stderr, "  %s için süre tanımlanmamış (örnek: %s:10)\n",
+                    w->id, w->id);
+            ok = 0;
+        }
+        if (!w->input && !w->output) {
+            fprintf(stderr, is_producer
+                    ? "  %s için bağlantı tanımlanmamış (örnek: %s>A)\n"
+                    : "  %s için bağlantı tanımlanmamış (örnek: A>%s)\n",
+                    w->id, w->id);
+            ok = 0;
+        }
+        if (!check_buffer(w, w->input)) ok = 0;
+        if (!check_buffer(w, w->output)) ok = 0;
+    }
+    if (sys.size < 3) {
+        fprintf(stderr, "  en az 3 işçi gerekli, %d işçi tanımlı\n", sys.size);
+        ok = 0;
+    }
+    if (!producers) {
+        fprintf(stderr, "  en az bir üretici gerekli (örnek: P1>A)\n");
+        ok = 0;
+    }
+    if (!consumers) {
+        fprintf(stderr, "  en az bir tüketici gerekli (örnek: A>C1)\n");
+        ok = 0;
+    }
+    if (!ok || !sys.test) return ok;
     /* Zıt yönde aktarım yapan her çift iç içe kilit düzenine geçirilir. */
     int pairs = 0;
     for (int i = 0; i < sys.size; ++i) {
@@ -106,6 +147,9 @@ static int validate(void) {
             }
         }
     }
+    if (!pairs)
+        fprintf(stderr, "  deadlock:1 için zıt yönde aktarım yapan iki tüketici "
+                "gerekli (örnek: A>C1>B ve B>C2>A)\n");
     return pairs > 0;
 }
 
@@ -136,6 +180,6 @@ int parse_config(const char *path) {
     fclose(f);
     if (!ok) fprintf(stderr, "%s, satır %d: geçersiz veya yinelenen tanım\n", path, n);
     else if (!(ok = validate()))
-        fprintf(stderr, "Eksik bağlantı, süre, tampon, işçi veya deney çifti.\n");
+        fprintf(stderr, "%s: yapılandırma eksik, yukarıdaki tanımları düzeltin\n", path);
     return ok;
 }
