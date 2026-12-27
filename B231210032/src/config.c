@@ -87,7 +87,7 @@ static int parse_line(char *s) {
 static int check_buffer(const Worker *w, const Buffer *b) {
     if (!b || b->capacity) return 1;
     char name = (char)('A' + (b - sys.buffers));
-    fprintf(stderr, "  %s, tanımlanmamış %c tamponunu kullanıyor (örnek: %c[10])\n",
+    fprintf(stderr, "  %s, tanimlanmamis %c tamponunu kullaniyor (ornek: %c[10])\n",
             w->id, name, name);
     return 0;
 }
@@ -97,7 +97,7 @@ static int check_buffer(const Worker *w, const Buffer *b) {
 static int validate(void) {
     int ok = 1, producers = 0, consumers = 0;
     if (!sys.seconds) {
-        fprintf(stderr, "  çalışma süresi tanımlanmamış (örnek: t:60)\n");
+        fprintf(stderr, "  calisma suresi tanimlanmamis (ornek: t:60)\n");
         ok = 0;
     }
     for (int i = 0; i < sys.size; ++i) {
@@ -107,14 +107,14 @@ static int validate(void) {
         if (is_producer) producers++;
         else consumers++;
         if (!w->ms) {
-            fprintf(stderr, "  %s için süre tanımlanmamış (örnek: %s:10)\n",
+            fprintf(stderr, "  %s icin sure tanimlanmamis (ornek: %s:10)\n",
                     w->id, w->id);
             ok = 0;
         }
         if (!w->input && !w->output) {
             fprintf(stderr, is_producer
-                    ? "  %s için bağlantı tanımlanmamış (örnek: %s>A)\n"
-                    : "  %s için bağlantı tanımlanmamış (örnek: A>%s)\n",
+                    ? "  %s icin baglanti tanimlanmamis (ornek: %s>A)\n"
+                    : "  %s icin baglanti tanimlanmamis (ornek: A>%s)\n",
                     w->id, w->id);
             ok = 0;
         }
@@ -122,15 +122,15 @@ static int validate(void) {
         if (!check_buffer(w, w->output)) ok = 0;
     }
     if (sys.size < 3) {
-        fprintf(stderr, "  en az 3 işçi gerekli, %d işçi tanımlı\n", sys.size);
+        fprintf(stderr, "  en az 3 isci gerekli, %d isci tanimli\n", sys.size);
         ok = 0;
     }
     if (!producers) {
-        fprintf(stderr, "  en az bir üretici gerekli (örnek: P1>A)\n");
+        fprintf(stderr, "  en az bir uretici gerekli (ornek: P1>A)\n");
         ok = 0;
     }
     if (!consumers) {
-        fprintf(stderr, "  en az bir tüketici gerekli (örnek: A>C1)\n");
+        fprintf(stderr, "  en az bir tuketici gerekli (ornek: A>C1)\n");
         ok = 0;
     }
     if (!ok || !sys.test) return ok;
@@ -148,15 +148,18 @@ static int validate(void) {
         }
     }
     if (!pairs)
-        fprintf(stderr, "  deadlock:1 için zıt yönde aktarım yapan iki tüketici "
-                "gerekli (örnek: A>C1>B ve B>C2>A)\n");
+        fprintf(stderr, "  deadlock:1 icin zit yonde aktarim yapan iki tuketici "
+                "gerekli (ornek: A>C1>B ve B>C2>A)\n");
     return pairs > 0;
 }
 
 /* Dosyayı satır satır okur. Hatalı satırda numarasını bildirip 0 döner. */
 int parse_config(const char *path) {
     FILE *f = fopen(path, "r");
-    if (!f) { perror(path); return 0; }
+    if (!f) {
+        fprintf(stderr, "Yapilandirma dosyasi acilamadi: %s\n", path);
+        return 0;
+    }
     char line[1024];
     int n = 0, ok = 1;
     while (fgets(line, sizeof line, f)) {
@@ -178,8 +181,8 @@ int parse_config(const char *path) {
     }
     if (ferror(f)) ok = 0;
     fclose(f);
-    if (!ok) fprintf(stderr, "%s, satır %d: geçersiz veya yinelenen tanım\n", path, n);
+    if (!ok) fprintf(stderr, "%s, satir %d: gecersiz veya yinelenen tanim\n", path, n);
     else if (!(ok = validate()))
-        fprintf(stderr, "%s: yapılandırma eksik, yukarıdaki tanımları düzeltin\n", path);
+        fprintf(stderr, "%s: yapilandirma eksik, yukaridaki tanimlari duzeltin\n", path);
     return ok;
 }

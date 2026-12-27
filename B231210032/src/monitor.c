@@ -127,7 +127,7 @@ static void report_blocked(const Worker *w) {
         if (sys.buffers[i].owner == w) held[n++] = sys.buffers[i].name;
     held[n] = '\0';
     const Buffer *b = w->waiting;
-    report("  %s bloke: tuttuğu %s, beklediği %c %s%s (%.1f ms)", w->id,
+    report("  %s bloke: tuttugu %s, bekledigi %c %s%s (%.1f ms)", w->id,
            n ? held : "-", b->name,
            w->need == WAIT_LOCK ? "kilidi, sahibi " :
            w->need == WAIT_SPACE ? "tamponunda yer" : "tamponunda veri",
@@ -161,8 +161,8 @@ static void check_deadlock(void) {
     sys.deadlocks++;
     sys.detect_ns += delay;
 
-    report("KİLİTLENME #%lld: döngüsel bekleme tespit edildi "
-           "(%d işçi döngüde, %d işçi bloke, gecikme %.1f ms)",
+    report("KILITLENME #%lld: dongusel bekleme tespit edildi "
+           "(%d isci dongude, %d isci bloke, gecikme %.1f ms)",
            sys.deadlocks, n, blocked, delay / 1e6);
     for (int i = 0; i < n; ++i)
         report("  %s -> %c %s -> %s", cycle[i]->id, cycle[i]->waiting->name,
@@ -176,13 +176,13 @@ static void check_deadlock(void) {
         /* Kilit zorla açılmaz. Kurban uyanır ve kendisi geri çekilir. */
         victim->cancel = 1;
         sys.resolved++;
-        report("  Kurtarma: %s geri çekilecek", victim->id);
+        report("  Kurtarma: %s geri cekilecek", victim->id);
         pthread_cond_broadcast(&sys.changed);
     } else {
-        report("  Kurtarma yapılamadı: geri çekilebilecek işçi yok");
+        report("  Kurtarma yapilamadi: geri cekilebilecek isci yok");
     }
     if (sys.deadlocks == SHOWN && sys.log != stdout)
-        printf("Sonraki kilitlenmeler yalnızca günlüğe yazılacak.\n");
+        printf("Sonraki kilitlenmeler yalnizca gunluge yazilacak.\n");
     fflush(stdout);
 }
 
@@ -199,7 +199,7 @@ static void check_contention(void) {
         Buffer *b = &sys.buffers[i];
         if (queue[i] <= b->max_queue) continue;
         b->max_queue = queue[i];
-        event("ÇEKİŞME: %c kilidini %d işçi bekliyor, sahibi %s", b->name,
+        event("CEKISME: %c kilidini %d isci bekliyor, sahibi %s", b->name,
               queue[i], b->owner->id);
     }
 }
@@ -213,7 +213,7 @@ static void check_long_blocks(void) {
             now - w->op_start < (int64_t)LONG_BLOCK_MS * NS_MS) continue;
         w->warned = w->op;
         sys.long_blocks++;
-        event("UZUN BLOKE: %s, %.0f ms'dir %c için bekliyor", w->id,
+        event("UZUN BLOKE: %s, %.0f ms'dir %c icin bekliyor", w->id,
               (now - w->op_start) / 1e6, w->waiting->name);
     }
 }

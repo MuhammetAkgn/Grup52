@@ -79,10 +79,12 @@ Tamponlar A–Z arasında tek harflidir. İşçi kimlikleri P veya C ve pozitif 
 
 ## Günlükleri okuma
 
+Terminal ve günlük mesajlarında Türkçe ifadeler ASCII karakterlerle yazılır. Önceki deneylerin günlükleri aynı biçime dönüştürülmüştür. Ölçüm değerleri ve olay sırası korunmuştur.
+
 Zaman damgaları başlangıca göre milisaniyedir. Kilit alma/bırakma, üretim, tüketim, bekleme, çekişme ve kilitlenme olayları ayrı satırlardır.
 
 - `ISCI`: üretilen, tüketilen, tamamlanan, bekleme sayısı, toplam bloke süre, bunun kilit / dolu tampon / boş tampon payları (ms), çekişme ve geri çekilme sayısı.
 - `TAMPON`: her kuyruk için eklenen − çıkan = kalan eşitliği kontrol edilebilir.
-- `ÖZET`: `verim` tamamlanan tüketici işlemi/saniye, `ort_ms` bekleme başına ortalama süre, `cpu_yüzde` tek çekirdeğe göre işlemci kullanımı, `kilitlenme_dk` dakikadaki kilitlenme, `tespit_ms` ortalama tespit gecikmesidir. `denge=OK` kapasite, sahiplik ve sayaç denetimlerinin geçtiğini gösterir.
+- `OZET`: `verim` tamamlanan tüketici işlemi/saniye, `ort_ms` bekleme başına ortalama süre, `cpu_yuzde` tek çekirdeğe göre işlemci kullanımı, `kilitlenme_dk` dakikadaki kilitlenme, `tespit_ms` ortalama tespit gecikmesidir. `denge=OK` kapasite, sahiplik ve sayaç denetimlerinin geçtiğini gösterir.
 
 Uykular bekleme süresine dahil değildir. Kilitlenme sıklığı, 50 ms'lik tarama aralığıyla sınırlıdır.

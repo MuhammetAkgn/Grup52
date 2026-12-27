@@ -2,6 +2,10 @@
 
 Sakarya Üniversitesi İşletim Sistemleri dersi dönem projesi (2026–2027 Güz).
 
+[Güncel teslim paketi (Grup52.zip)](Grup52.zip) · [Deney 3 terminal çıktısı](B231210032/logs/terminal-deney3.png)
+
+Terminal ve günlük mesajlarında Türkçe ifadeler ASCII karakterlerle yazılır. Önceki teslim arşivi `TESLIM.zip` adıyla saklanmıştır.
+
 - [Proje klasörü ve ayrıntılı kullanım](B231210032/README.md)
 - [Teknik rapor](B231210032/docs/REPORT.pdf)
 - [Terminal çıktısı](B231210032/logs/terminal.txt)

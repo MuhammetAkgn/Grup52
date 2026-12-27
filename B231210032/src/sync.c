@@ -14,12 +14,12 @@
    altında değiştirilir. İki işçi aynı tamponu aynı anda alamaz. */
 static void claim(Worker *w, Buffer *b) {
     b->owner = w;
-    event("%s %c kilidini aldı", w->id, b->name);
+    event("%s %c kilidini aldi", w->id, b->name);
 }
 
 /* Kilidi bırakır ve bekleyenleri uyandırır. Çağıran state kilidini tutar. */
 void release(Worker *w, Buffer *b) {
-    event("%s %c kilidini bıraktı", w->id, b->name);
+    event("%s %c kilidini birakti", w->id, b->name);
     b->owner = NULL;
     pthread_cond_broadcast(&sys.changed);
 }
@@ -50,7 +50,7 @@ static void wait_for(Worker *w, Buffer *b, WaitKind need) {
             event("%s bekliyor: %c kilidi (%s)", w->id, b->name, b->owner->id);
         else
             event("%s bekliyor: %c tamponu %s", w->id, b->name,
-                  need == WAIT_SPACE ? "dolu" : "boş");
+                  need == WAIT_SPACE ? "dolu" : "bos");
     }
     pthread_cond_wait(&sys.changed, &sys.state);
 }
@@ -89,7 +89,7 @@ Result acquire(Worker *w, Buffer *b, int writing) {
 void finish_put(Worker *w, Buffer *b, int value) {
     pthread_mutex_lock(&sys.state);
     w->produced++;
-    event("%s üretti %d -> %c (%d/%d)", w->id, value, b->name, b->count,
+    event("%s uretti %d -> %c (%d/%d)", w->id, value, b->name, b->count,
           b->capacity);
     release(w, b);
     pthread_mutex_unlock(&sys.state);
@@ -99,7 +99,7 @@ void finish_put(Worker *w, Buffer *b, int value) {
 void finish_take(Worker *w, Buffer *b, int value) {
     pthread_mutex_lock(&sys.state);
     w->consumed++;
-    event("%s tüketti %c -> %d (%d/%d)", w->id, b->name, value, b->count,
+    event("%s tuketti %c -> %d (%d/%d)", w->id, b->name, value, b->count,
           b->capacity);
     release(w, b);
     pthread_mutex_unlock(&sys.state);

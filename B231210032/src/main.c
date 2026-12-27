@@ -20,8 +20,8 @@ static double blocked_ms(const Worker *w) {
 
 /* Her işçi için bir ISCI satırı yazar ve toplamları t içinde biriktirir. */
 static void worker_table(Worker *t) {
-    fprintf(sys.log, "\nİşçi | üretilen | tüketilen | tamamlanan | bekleme | "
-            "bloke_ms | kilit_ms | dolu_ms | boş_ms | çekişme | geri_çekilme\n");
+    fprintf(sys.log, "\nIsci | uretilen | tuketilen | tamamlanan | bekleme | "
+            "bloke_ms | kilit_ms | dolu_ms | bos_ms | cekisme | geri_cekilme\n");
     for (int i = 0; i < sys.size; ++i) {
         const Worker *w = &sys.workers[i];
         fprintf(sys.log, "ISCI %s %lld %lld %lld %lld %.3f %.3f %.3f %.3f %lld %lld\n",
@@ -48,8 +48,8 @@ static int buffer_table(const Worker *t) {
     for (int i = 0; i < MAX_BUFFERS; ++i) {
         const Buffer *b = &sys.buffers[i];
         if (!b->capacity) continue;
-        fprintf(sys.log, "TAMPON %c eklenen=%lld çıkan=%lld kalan=%d kapasite=%d "
-                "çekişme=%lld en_uzun_kuyruk=%d\n", b->name, b->added, b->removed,
+        fprintf(sys.log, "TAMPON %c eklenen=%lld cikan=%lld kalan=%d kapasite=%d "
+                "cekisme=%lld en_uzun_kuyruk=%d\n", b->name, b->added, b->removed,
                 b->count, b->capacity, b->contentions, b->max_queue);
         if (b->count < 0 || b->count > b->capacity || b->owner ||
             b->added - b->removed != b->count) valid = 0;
@@ -70,10 +70,10 @@ static int summary(int64_t cpu) {
 
     char result[1024];
     snprintf(result, sizeof result,
-             "ÖZET süre_s=%.3f üretilen=%lld tüketilen=%lld tamamlanan=%lld "
-             "verim=%.2f bekleme=%lld ort_ms=%.4f bloke_ms=%.3f bloke_yüzde=%.2f "
-             "çekişme=%lld cpu_yüzde=%.2f kilitlenme=%lld kilitlenme_dk=%.2f "
-             "çözülen=%lld tespit_ms=%.2f tarama=%lld atılan=%lld uzun_bloke=%lld denge=%s\n",
+             "OZET sure_s=%.3f uretilen=%lld tuketilen=%lld tamamlanan=%lld "
+             "verim=%.2f bekleme=%lld ort_ms=%.4f bloke_ms=%.3f bloke_yuzde=%.2f "
+             "cekisme=%lld cpu_yuzde=%.2f kilitlenme=%lld kilitlenme_dk=%.2f "
+             "cozulen=%lld tespit_ms=%.2f tarama=%lld atilan=%lld uzun_bloke=%lld denge=%s\n",
              elapsed, t.produced, t.consumed, t.completed, t.completed / elapsed,
              t.waits, t.waits ? blocked / t.waits : 0.0, blocked,
              blocked / (elapsed * 10.0 * sys.size), t.contentions,
@@ -95,7 +95,7 @@ static int run(void) {
         Worker *w = &sys.workers[started];
         int err = pthread_create(&w->thread, NULL, w->input ? consumer : producer, w);
         if (err) {
-            fprintf(stderr, "%s başlatılamadı: %s\n", w->id, strerror(err));
+            fprintf(stderr, "%s baslatilamadi (hata kodu: %d)\n", w->id, err);
             break;
         }
     }
@@ -106,7 +106,7 @@ static int run(void) {
         sys.stop = 1;
         sys.end = sys.start;
     }
-    event("Başlangıç: %d işçi, %d saniye", started, sys.seconds);
+    event("Baslangic: %d isci, %d saniye", started, sys.seconds);
     pthread_mutex_unlock(&sys.state);
 
     monitor();
@@ -123,7 +123,7 @@ static int run(void) {
 
 int main(int argc, char **argv) {
     if (argc < 2 || argc > 3) {
-        fprintf(stderr, "Kullanım: %s yapılandırma [log dosyası]\n", argv[0]);
+        fprintf(stderr, "Kullanim: %s yapilandirma [log dosyasi]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (!parse_config(argv[1])) return EXIT_FAILURE;
@@ -131,16 +131,22 @@ int main(int argc, char **argv) {
         Buffer *b = &sys.buffers[i];
         if (!b->capacity) continue;
         b->items = calloc((size_t)b->capacity, sizeof(int));
-        if (!b->items) { perror("calloc"); return EXIT_FAILURE; }
+        if (!b->items) {
+            fprintf(stderr, "%c tamponu icin bellek ayrilamadi\n", b->name);
+            return EXIT_FAILURE;
+        }
     }
     sys.log = argc == 3 ? fopen(argv[2], "w") : stdout;
-    if (!sys.log) { perror(argv[2]); return EXIT_FAILURE; }
-    if (sys.log != stdout) printf("Çalışıyor: %s, %d saniye\n", argv[1], sys.seconds);
+    if (!sys.log) {
+        fprintf(stderr, "Log dosyasi acilamadi: %s\n", argv[2]);
+        return EXIT_FAILURE;
+    }
+    if (sys.log != stdout) printf("Calisiyor: %s, %d saniye\n", argv[1], sys.seconds);
     fflush(stdout);
 
     int ok = run();
     if (ferror(sys.log) || (sys.log != stdout && fclose(sys.log))) {
-        fprintf(stderr, "Log yazma hatası\n");
+        fprintf(stderr, "Log yazma hatasi\n");
         ok = 0;
     }
     for (int i = 0; i < MAX_BUFFERS; ++i) free(sys.buffers[i].items);

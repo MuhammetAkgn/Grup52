@@ -33,7 +33,7 @@ static int transfer_or_consume(Worker *w) {
                girişinden yeni öğe alarak tıkanan tamponda yer açar. */
             pthread_mutex_lock(&sys.state);
             w->dropped++;
-            event("%s vazgeçti: %d değeri atıldı", w->id, value);
+            event("%s vazgecti: %d degeri atildi", w->id, value);
             pthread_mutex_unlock(&sys.state);
             return 1;
         }
@@ -64,7 +64,7 @@ static int transfer_nested(Worker *w) {
     pthread_mutex_lock(&sys.state);
     if (r == CANCELLED) {
         w->rollbacks++;
-        event("%s geri çekildi: ilk kilidini bırakıyor", w->id);
+        event("%s geri cekildi: ilk kilidini birakiyor", w->id);
     }
     release(w, in);
     pthread_mutex_unlock(&sys.state);
