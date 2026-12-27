@@ -1,0 +1,4 @@
+# Derleme çıktıları
+*.o
+sistem
+sistem.exe
